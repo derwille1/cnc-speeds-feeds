@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CNC Router Speeds &amp; Feeds Calculator — For Hobbyists</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #f0f4f8; color: #1a2332; line-height: 1.6; }
+  .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+  header { text-align: center; padding: 28px 0 18px; border-bottom: 3px solid #3b82f6; margin-bottom: 24px; }
+  header h1 { font-size: 1.5em; color: #1e40af; margin-bottom: 4px; }
+  header p { font-size: 0.92em; color: #64748b; }
+  .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); margin-bottom: 24px; }
+  .card h2 { font-size: 1.1em; color: #1e40af; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+  .input-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .input-group { flex: 1; min-width: 170px; }
+  .input-group label { display: block; font-size: 0.82em; font-weight: 600; color: #475569; margin-bottom: 3px; }
+  .input-group input, .input-group select { width: 100%; padding: 9px 11px; border: 2px solid #cbd5e1; border-radius: 6px; font-size: 0.95em; background: #f8fafc; transition: border-color 0.2s; }
+  .input-group input:focus, .input-group select:focus { outline: none; border-color: #3b82f6; }
+  .result-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+  .result-box { flex: 1; min-width: 160px; background: linear-gradient(135deg, #eff6ff, #f0f9ff); border: 2px solid #93c5fd; border-radius: 8px; padding: 16px; text-align: center; }
+  .result-box .label { font-size: 0.82em; color: #64748b; font-weight: 500; }
+  .result-box .value { font-size: 1.9em; font-weight: 700; color: #1e40af; margin: 2px 0; }
+  .result-box .unit { font-size: 0.78em; color: #64748b; }
+  .result-box.warn { border-color: #fbbf24; background: linear-gradient(135deg, #fffbeb, #fef3c7); }
+  .result-box.warn .value { color: #b45309; }
+  .result-box.good { border-color: #4ade80; background: linear-gradient(135deg, #f0fdf4, #dcfce7); }
+  .result-box.good .value { color: #16a34a; }
+  .warnings { margin-top: 14px; }
+  .warning-msg { padding: 10px 14px; border-radius: 6px; font-size: 0.85em; margin-bottom: 8px; line-height: 1.5; }
+  .warning-msg.caution { background: #fef3c7; border-left: 4px solid #f59e0b; color: #92400e; }
+  .warning-msg.danger { background: #fee2e2; border-left: 4px solid #ef4444; color: #991b1b; }
+  .warning-msg.tip { background: #f0fdf4; border-left: 4px solid #22c55e; color: #166534; }
+  .formula-box { background: #f1f5f9; border-radius: 6px; padding: 14px 18px; margin-top: 14px; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.88em; color: #334155; line-height: 1.8; }
+  .formula-box strong { color: #1e40af; }
+  .mode-toggle { display: flex; gap: 0; margin-bottom: 14px; border-radius: 6px; overflow: hidden; border: 2px solid #3b82f6; width: fit-content; }
+  .mode-toggle button { padding: 7px 16px; border: none; background: #f8fafc; cursor: pointer; font-size: 0.88em; font-weight: 500; color: #64748b; transition: all 0.2s; }
+  .mode-toggle button.active { background: #3b82f6; color: #fff; }
+  .explain { font-size: 0.82em; color: #64748b; margin-top: 10px; padding: 10px 14px; background: #f8fafc; border-radius: 6px; line-height: 1.6; }
+  .explain strong { color: #475569; }
+  .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .preset-btn { padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; cursor: pointer; font-size: 0.82em; color: #475569; transition: all 0.2s; }
+  .preset-btn:hover { border-color: #3b82f6; color: #1e40af; }
+  .preset-btn.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+  footer { text-align: center; padding: 18px 0; font-size: 0.78em; color: #94a3b8; border-top: 1px solid #e2e8f0; margin-top: 20px; }
+  footer a { color: #3b82f6; }
+  @media (max-width: 600px) { .input-group { min-width: 100%; } header h1 { font-size: 1.25em; } .result-box .value { font-size: 1.5em; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>CNC Router Speeds &amp; Feeds Calculator</h1>
+    <p>A beginner-friendly tool for hobbyist CNC routers — plug in your values, get safe starting parameters</p>
+  </header>
+  <div class="card">
+    <h2>1. Your Machine</h2>
+    <div class="input-row">
+      <div class="input-group"><label for="rpmMin">Spindle Min RPM</label><input type="number" id="rpmMin" value="7500" min="100" max="100000" step="100" oninput="calc()"></div>
+      <div class="input-group"><label for="rpmMax">Spindle Max RPM</label><input type="number" id="rpmMax" value="24000" min="100" max="100000" step="100" oninput="calc()"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>2. Material</h2>
+    <div class="preset-row" id="material-presets"></div>
+    <div class="input-row">
+      <div class="input-group"><label for="sfmLow">Recommended SFM — Low</label><input type="number" id="sfmLow" value="600" min="1" max="10000" step="10" oninput="calc()"></div>
+      <div class="input-group"><label for="sfmHigh">Recommended SFM — High</label><input type="number" id="sfmHigh" value="1000" min="1" max="10000" step="10" oninput="calc()"></div>
+    </div>
+    <div class="explain"><strong>SFM (Surface Feet per Minute)</strong> is how fast the cutting edge moves across the material. Each material has an ideal SFM range. Too slow = rubbing/work hardening. Too fast = heat buildup and tool wear.</div>
+  </div>
+  <div class="card">
+    <h2>3. Your Tool (Endmill)</h2>
+    <div class="input-row">
+      <div class="input-group"><label for="toolDia">Tool Diameter (inches)</label>
+        <select id="toolDia" onchange="calc()"><option value="0.0625">1/16"</option><option value="0.125" selected>1/8"</option><option value="0.1875">3/16"</option><option value="0.25">1/4"</option><option value="0.375">3/8"</option><option value="0.5">1/2"</option><option value="0.75">3/4"</option><option value="1.0">1"</option></select>
+      </div>
+      <div class="input-group"><label for="flutes">Number of Flutes</label>
+        <select id="flutes" onchange="calc()"><option value="1">1 flute</option><option value="2" selected>2 flutes</option><option value="3">3 flutes</option><option value="4">4 flutes</option></select>
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group"><label for="chipLow">Chipload — Low (in/tooth)</label><input type="number" id="chipLow" value="0.001" min="0.0001" max="0.1" step="0.0005" oninput="calc()"></div>
+      <div class="input-group"><label for="chipHigh">Chipload — High (in/tooth)</label><input type="number" id="chipHigh" value="0.004" min="0.0001" max="0.1" step="0.0005" oninput="calc()"></div>
+    </div>
+    <div class="explain"><strong>Chipload</strong> is how much material each cutting flute removes per revolution — think of it as "bite size." Too small = rubbing and heat. Too large = tool breakage. Your endmill manufacturer's chart gives you the right range.</div>
+  </div>
+  <div class="card">
+    <h2>4. Choose Your Approach</h2>
+    <div class="mode-toggle">
+      <button class="active" onclick="setMode('rpm')" id="mode-rpm">I'll set RPM → show me feed</button>
+      <button onclick="setMode('sfm')" id="mode-sfm">Target SFM → show me RPM</button>
+    </div>
+    <div id="input-rpm-row" class="input-row"><div class="input-group"><label for="chosenRPM">Your Chosen RPM</label><input type="number" id="chosenRPM" value="18000" min="100" max="100000" step="500" oninput="calc()"></div></div>
+    <div id="input-sfm-row" class="input-row" style="display:none;"><div class="input-group"><label for="targetSFM">Target SFM</label><input type="number" id="targetSFM" value="600" min="1" max="10000" step="10" oninput="calc()"></div></div>
+  </div>
+  <div class="card">
+    <h2>5. Results</h2>
+    <div class="result-row" id="results">
+      <div class="result-box" id="res-rpm"><div class="label">RPM</div><div class="value" id="val-rpm">—</div><div class="unit">revolutions/min</div></div>
+      <div class="result-box" id="res-sfm"><div class="label">Actual SFM</div><div class="value" id="val-sfm">—</div><div class="unit">surface ft/min</div></div>
+      <div class="result-box" id="res-feed"><div class="label">Feed Rate</div><div class="value" id="val-feed">—</div><div class="unit">inches/min (IPM)</div></div>
+      <div class="result-box" id="res-chip"><div class="label">Chipload</div><div class="value" id="val-chip">—</div><div class="unit">in/tooth</div></div>
+    </div>
+    <div class="warnings" id="warnings"></div>
+    <div class="formula-box" id="formula-display"></div>
+  </div>
+  <div class="card">
+    <h2>How It All Connects</h2>
+    <div class="explain" style="background:transparent; padding:0;">
+      <p><strong>The relationship chain:</strong> Material determines SFM. SFM + tool diameter determines ideal RPM. RPM + chipload + flutes determines feed rate (IPM).</p>
+      <p style="margin-top:8px;"><strong>For hobby CNC routers:</strong> Your spindle often can't reach the "ideal" RPM for small tools. That's OK! The priority order is: (1) set RPM within your spindle's range, (2) calculate feed rate to maintain proper chipload. A lower SFM with correct chipload usually works fine — the tool just wears a bit faster.</p>
+      <p style="margin-top:8px;"><strong>Single-flute endmills</strong> are popular on CNC routers because they let you run lower RPM while maintaining reasonable chipload and feed rate.</p>
+      <p style="margin-top:8px;"><strong>Start conservative:</strong> Use the low end of chipload, shallow depth of cut (10-15% of tool diameter for slotting, 50% for side milling), and ramp up from there.</p>
+    </div>
+  </div>
+  <footer>Built for the CNC hobbyist community. Inspired by discussions on <a href="https://www.practicalmachinist.com/forum/threads/help-a-newbie-with-speeds-and-feeds.448325/" target="_blank">Practical Machinist</a>. Built by Friedrich Will.</footer>
+</div>
+<script>
+const MATERIALS=[{name:'Aluminum (6061)',sfmLow:600,sfmHigh:1000,chipLow:0.001,chipHigh:0.005},{name:'Soft Aluminum (1100)',sfmLow:800,sfmHigh:1200,chipLow:0.001,chipHigh:0.005},{name:'Brass',sfmLow:200,sfmHigh:400,chipLow:0.001,chipHigh:0.004},{name:'Mild Steel',sfmLow:60,sfmHigh:100,chipLow:0.001,chipHigh:0.003},{name:'Stainless Steel',sfmLow:40,sfmHigh:80,chipLow:0.0005,chipHigh:0.002},{name:'Wood (Hardwood)',sfmLow:600,sfmHigh:1200,chipLow:0.003,chipHigh:0.008},{name:'Wood (Softwood)',sfmLow:800,sfmHigh:1500,chipLow:0.005,chipHigh:0.015},{name:'Acrylic / Plastic',sfmLow:500,sfmHigh:800,chipLow:0.003,chipHigh:0.007},{name:'HDPE',sfmLow:600,sfmHigh:1000,chipLow:0.005,chipHigh:0.012},{name:'Carbon Fiber',sfmLow:200,sfmHigh:500,chipLow:0.001,chipHigh:0.003}];
+let currentMode='rpm',activeMaterial=0;
+function initPresets(){const r=document.getElementById('material-presets');MATERIALS.forEach((m,i)=>{const b=document.createElement('button');b.className='preset-btn'+(i===0?' active':'');b.textContent=m.name;b.onclick=()=>selectMaterial(i);r.appendChild(b);});}
+function selectMaterial(i){activeMaterial=i;const m=MATERIALS[i];document.getElementById('sfmLow').value=m.sfmLow;document.getElementById('sfmHigh').value=m.sfmHigh;document.getElementById('chipLow').value=m.chipLow;document.getElementById('chipHigh').value=m.chipHigh;document.querySelectorAll('.preset-btn').forEach((b,j)=>b.classList.toggle('active',j===i));calc();}
+function setMode(mode){currentMode=mode;document.getElementById('mode-rpm').classList.toggle('active',mode==='rpm');document.getElementById('mode-sfm').classList.toggle('active',mode==='sfm');document.getElementById('input-rpm-row').style.display=mode==='rpm'?'':'none';document.getElementById('input-sfm-row').style.display=mode==='sfm'?'':'none';calc();}
+function calc(){const rpmMin=parseFloat(document.getElementById('rpmMin').value)||7500;const rpmMax=parseFloat(document.getElementById('rpmMax').value)||24000;const sfmLow=parseFloat(document.getElementById('sfmLow').value)||600;const sfmHigh=parseFloat(document.getElementById('sfmHigh').value)||1000;const D=parseFloat(document.getElementById('toolDia').value)||0.125;const flutes=parseInt(document.getElementById('flutes').value)||2;const chipLow=parseFloat(document.getElementById('chipLow').value)||0.001;const chipHigh=parseFloat(document.getElementById('chipHigh').value)||0.004;let rpm,sfm;if(currentMode==='rpm'){rpm=parseFloat(document.getElementById('chosenRPM').value)||18000;sfm=(Math.PI*D*rpm)/12;}else{const t=parseFloat(document.getElementById('targetSFM').value)||600;rpm=(t*12)/(Math.PI*D);sfm=t;}const cRPM=Math.min(Math.max(rpm,rpmMin),rpmMax);const aSFM=(Math.PI*D*cRPM)/12;const midChip=(chipLow+chipHigh)/2;const fLow=cRPM*flutes*chipLow;const fHigh=cRPM*flutes*chipHigh;const fMid=cRPM*flutes*midChip;document.getElementById('val-rpm').textContent=Math.round(cRPM).toLocaleString();document.getElementById('val-sfm').textContent=Math.round(aSFM);document.getElementById('val-feed').textContent=Math.round(fLow)+'–'+Math.round(fHigh);document.getElementById('val-chip').textContent=chipLow.toFixed(4)+'–'+chipHigh.toFixed(4);const sB=document.getElementById('res-sfm');sB.className='result-box';if(aSFM>=sfmLow&&aSFM<=sfmHigh)sB.classList.add('good');else if(aSFM<sfmLow*0.5)sB.classList.add('warn');const rB=document.getElementById('res-rpm');rB.className='result-box';if(currentMode==='sfm'&&(rpm<rpmMin||rpm>rpmMax))rB.classList.add('warn');else rB.classList.add('good');const w=[];const iRL=(sfmLow*12)/(Math.PI*D);const iRH=(sfmHigh*12)/(Math.PI*D);if(aSFM<sfmLow){const p=Math.round((1-aSFM/sfmLow)*100);if(aSFM<sfmLow*0.5)w.push({type:'caution',msg:'<strong>SFM is '+p+'% below recommended.</strong> This is common with small tools on CNC routers. It will work — just prioritize correct chipload. The tool may wear faster, and watch for material welding to the tool.'});else w.push({type:'tip',msg:'<strong>SFM is slightly below the ideal range</strong> ('+p+'% low). This is fine for most hobby work — maintain proper chipload.'});}if(currentMode==='sfm'&&rpm>rpmMax)w.push({type:'danger',msg:'<strong>Required RPM ('+Math.round(rpm).toLocaleString()+') exceeds your spindle max ('+rpmMax.toLocaleString()+').</strong> Clamped to max RPM. Actual SFM will be '+Math.round(aSFM)+'.'});if(currentMode==='sfm'&&rpm<rpmMin)w.push({type:'caution',msg:'<strong>Required RPM ('+Math.round(rpm).toLocaleString()+') is below spindle min ('+rpmMin.toLocaleString()+').</strong> Use minimum RPM instead.'});if(fHigh>200)w.push({type:'caution',msg:'<strong>Feed rate is high ('+Math.round(fHigh)+' IPM).</strong> Start at the lower end. Hobby CNC routers typically max around 100–200 IPM.'});if(fLow<5)w.push({type:'caution',msg:'<strong>Feed rate is very low ('+Math.round(fLow)+' IPM).</strong> Tool may rub instead of cutting. Consider fewer flutes or higher RPM.'});if(aSFM>=sfmLow&&aSFM<=sfmHigh)w.push({type:'tip',msg:'<strong>SFM is in the recommended range!</strong> Set your feed rate to maintain chipload between '+chipLow+'–'+chipHigh+' in/tooth.'});document.getElementById('warnings').innerHTML=w.map(x=>'<div class="warning-msg '+x.type+'">'+x.msg+'</div>').join('');document.getElementById('formula-display').innerHTML='<strong>Formulas used:</strong>\nSFM = (pi x '+D+'" x '+Math.round(cRPM).toLocaleString()+' RPM) / 12 = <strong>'+Math.round(aSFM)+' SFM</strong>\nFeed = '+Math.round(cRPM).toLocaleString()+' RPM x '+flutes+' flutes x '+midChip.toFixed(4)+'" chipload = <strong>'+Math.round(fMid)+' IPM</strong>\nChipload range: '+chipLow.toFixed(4)+'" – '+chipHigh.toFixed(4)+'" per tooth\nIdeal RPM for '+sfmLow+'–'+sfmHigh+' SFM with '+D+'" tool: '+Math.round(iRL).toLocaleString()+' – '+Math.round(iRH).toLocaleString()+' RPM';}
+initPresets();calc();
+</script>
+</body>
+</html>
